@@ -5,7 +5,8 @@
   "description": "A thoughtful second opinion before you click.",
 
   "permissions": [
-    "activeTab"
+    "activeTab",
+    "scripting"
   ],
 
   "host_permissions": [

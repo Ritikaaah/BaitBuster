@@ -8,6 +8,14 @@ const websiteUrl = document.getElementById("website-url");
 
 const scanButton = document.getElementById("scan-button");
 
+// Elements for links found on the webpage
+const linksSection = document.getElementById("links-section");
+const linksMessage = document.getElementById("links-message");
+const linksList = document.getElementById("links-list");
+
+// Store the link selected by the user
+let selectedUrl = "";
+
 const resultSection = document.getElementById("result-section");
 const riskBadge = document.getElementById("risk-badge");
 const riskScore = document.getElementById("risk-score");
@@ -21,6 +29,142 @@ const errorMessage = document.getElementById("error-message");
 
 // Store the currently active website URL
 let currentUrl = "";
+
+// EXTRACT LINKS FROM THE ACTIVE WEBPAGE
+async function extractPageLinks() {
+
+    try {
+
+        const results = await chrome.scripting.executeScript({
+
+            target: { tabId: (await chrome.tabs.query({
+                active: true,
+                currentWindow: true
+            }))[0].id },
+
+            func: () => {
+
+                const links = Array.from(
+                    document.querySelectorAll("a[href]")
+                );
+
+                return links.map(link => ({
+
+                    text: link.innerText.trim() ||
+                          link.textContent.trim(),
+
+                    url: link.href
+
+                })).filter(link => {
+
+                    try {
+
+                        const parsedUrl = new URL(link.url);
+                        const excludedWords = [
+                            "help centre",
+                            "help center",
+                            "help",
+                            "privacy",
+                            "terms",
+                            "policy",
+                            "feedback",
+                            "accessibility"
+                        ];
+                        const linkText = link.text.toLowerCase();
+
+                        return (
+                            ["http:", "https:"].includes(parsedUrl.protocol) &&
+                            parsedUrl.origin !== window.location.origin &&
+                            !excludedWords.some(word => linkText.includes(word))
+                        );
+
+                    } catch (error) {
+
+                        return false;
+
+                    }
+
+                });
+
+            }
+
+        });
+
+        const extractedLinks = results[0]?.result || [];
+
+        // Remove duplicate URLs
+        const uniqueLinks = Array.from(
+            new Map(
+                extractedLinks.map(link => [link.url, link])
+            ).values()
+        );
+
+        return uniqueLinks;
+
+    } catch (error) {
+
+        console.error("Link extraction failed:", error);
+
+        return [];
+
+    }
+}
+
+// DISPLAY LINKS FOUND ON THE WEBPAGE
+function displayPageLinks(links) {
+
+    linksList.replaceChildren();
+
+    if (links.length === 0) {
+        linksMessage.textContent =
+            "No accessible links were found on this page.";
+
+        linksSection.classList.remove("hidden");
+        return;
+    }
+
+    linksMessage.textContent =
+        `${links.length} links found. Select one to analyse.`;
+
+    links.forEach(function (link) {
+
+        const item = document.createElement("button");
+
+        item.className = "link-option";
+        item.type = "button";
+
+        const linkText = document.createElement("span");
+        linkText.textContent = link.text || link.url;
+
+        const linkUrl = document.createElement("small");
+        linkUrl.textContent = link.url;
+
+        item.appendChild(linkText);
+        item.appendChild(linkUrl);
+
+        item.addEventListener("click", function () {
+
+            selectedUrl = link.url;
+            scanButton.disabled = false;
+            scanButton.querySelector("span:first-child").textContent =
+                "Analyse selected link";
+
+            linksList.querySelectorAll(".link-option")
+                .forEach(option => {
+                    option.classList.remove("selected");
+                });
+
+            item.classList.add("selected");
+
+            linksMessage.textContent =
+                "Link selected. You can now analyse it.";
+        });
+
+        linksList.appendChild(item);
+    });
+
+    linksSection.classList.remove("hidden");
+}
 
 // GET THE CURRENT CHROME TAB
 function loadCurrentWebsite() {
@@ -75,8 +219,12 @@ function showError(message) {
 // ANALYZE THE WEBSITE
 async function analyzeWebsite() {
 
-    if (!currentUrl) {
-        showError("No valid website URL is available.");
+    // Analyse the selected link if one exists.
+    // Otherwise, analyse the current website.
+    const urlToAnalyze = selectedUrl || currentUrl;
+
+    if (!urlToAnalyze) {
+        showError("No valid URL is available.");
         return;
     }
 
@@ -101,7 +249,7 @@ async function analyzeWebsite() {
             },
 
             body: JSON.stringify({
-                url: currentUrl
+                url: urlToAnalyze
             })
         });
 
@@ -136,7 +284,9 @@ async function analyzeWebsite() {
         scanButton.disabled = false;
 
         scanButton.querySelector("span:first-child").textContent =
-            "Analyse this website";
+            selectedUrl
+                ? "Analyse selected link"
+                : "Analyse this website";
     }
 }
 
@@ -257,5 +407,14 @@ function displayFindings(findings) {
 // Button event to trigger website analysis
 scanButton.addEventListener("click", analyzeWebsite);
 
-// Initialize the popup:
-loadCurrentWebsite();
+// INITIALIZE THE POPUP
+async function initializePopup() {
+
+    loadCurrentWebsite();
+
+    const links = await extractPageLinks();
+
+    displayPageLinks(links);
+}
+
+initializePopup();

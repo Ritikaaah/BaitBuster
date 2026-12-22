@@ -425,6 +425,63 @@ button {
    UTILITIES AND ANIMATIONS
 ================================= */
 
+/* LINKS FOUND ON THE CURRENT WEBPAGE */
+.links-section {
+    margin-bottom: 20px;
+    animation: reveal 0.3s ease;
+}
+
+.links-message {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 8px 0 12px;
+    line-height: 1.5;
+}
+
+.links-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 190px;
+    overflow-y: auto;
+}
+
+.link-option {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    transition: border-color 0.2s, background 0.2s;
+}
+
+.link-option:hover {
+    border-color: var(--olive);
+}
+
+.link-option.selected {
+    border-color: var(--olive);
+    background: #F0F2E9;
+}
+
+.link-option span {
+    font-size: 13px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.link-option small {
+    font-size: 10px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
 .hidden {
     display: none !important;
 }
@@ -439,4 +496,59 @@ button {
         opacity: 1;
         transform: translateY(0);
     }
+}
+
+
+/* LINKS FOUND ON THE CURRENT WEBPAGE */
+
+.links-section {
+    margin-bottom: 17px;
+    animation: reveal 0.3s ease;
+}
+
+.links-message {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+    margin: 8px 0;
+}
+
+.links-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.link-option {
+    width: 100%;
+    padding: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.2s ease;
+}
+
+.link-option:hover {
+    border-color: var(--olive);
+}
+
+.link-option.selected {
+    border: 2px solid var(--olive);
+    background: #F1F3EB;
+}
+
+.link-option-text {
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.link-option-url {
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 5px;
+    overflow-wrap: anywhere;
 }
