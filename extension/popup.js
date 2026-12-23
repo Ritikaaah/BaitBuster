@@ -20,9 +20,19 @@ const resultSection = document.getElementById("result-section");
 const riskBadge = document.getElementById("risk-badge");
 const riskScore = document.getElementById("risk-score");
 const riskDescription = document.getElementById("risk-description");
-
 const scoreFill = document.getElementById("score-fill");
 const findingsList = document.getElementById("findings-list");
+
+// Elements for redirect destination results
+const destinationSection = document.getElementById("destination-section");
+const destinationUrl = document.getElementById("destination-url");
+
+const destinationRiskBadge = document.getElementById("destination-risk-badge");
+const destinationRiskScore = document.getElementById("destination-risk-score");
+const destinationRiskDescription = document.getElementById("destination-risk-description");
+
+const destinationScoreFill = document.getElementById("destination-score-fill");
+const destinationFindingsList = document.getElementById("destination-findings-list");
 
 const errorMessage = document.getElementById("error-message");
 
@@ -214,6 +224,7 @@ function showError(message) {
     errorMessage.classList.remove("hidden");
 
     resultSection.classList.add("hidden");
+    destinationSection.classList.add("hidden");
 }
 
 // ANALYZE THE WEBSITE
@@ -230,6 +241,7 @@ async function analyzeWebsite() {
 
     // Hide previous results and errors
     resultSection.classList.add("hidden");
+    destinationSection.classList.add("hidden");
     errorMessage.classList.add("hidden");
 
     // Show loading state
@@ -332,20 +344,91 @@ function displayResults(data) {
     scoreFill.className = "score-fill " + category;
 
 
-    // Display suspicious findings
+    // Display suspicious findings for the original URL
     displayFindings(data.findings);
 
+    // Display redirect destination results, if available
+    displayDestinationResults(
+        data.destination_url,
+        data.destination_result
+    );
 
-    // Show the result section
+    // Show the original result section
     resultSection.classList.remove("hidden");
 }
 
-// DISPLAY SUSPICIOUS FINDINGS
+// DISPLAY REDIRECT DESTINATION RESULTS
+function displayDestinationResults(url, result) {
+
+    // Hide the section if no redirect was detected
+    if (!url || !result) {
+        destinationSection.classList.add("hidden");
+        return;
+    }
+
+    const risk = result.risk;
+
+    const score = risk.score;
+    const category = risk.category.toLowerCase();
+
+    // Display destination URL
+    destinationUrl.textContent = url;
+
+    // Display risk score
+    destinationRiskScore.textContent =
+        String(score).padStart(2, "0");
+
+    // Display risk category
+    destinationRiskBadge.textContent =
+        category.toUpperCase();
+
+    destinationRiskBadge.className =
+        "risk-badge " + category;
+
+    // Display risk explanation
+    if (category === "high") {
+
+        destinationRiskDescription.textContent =
+            "Multiple concerning indicators detected.";
+
+    } else if (category === "medium") {
+
+        destinationRiskDescription.textContent =
+            "Some indicators deserve closer attention.";
+
+    } else {
+
+        destinationRiskDescription.textContent =
+            "Few suspicious indicators detected.";
+    }
+
+    // Update score bar
+    destinationScoreFill.style.width = score + "%";
+
+    destinationScoreFill.className =
+        "score-fill " + category;
+
+    // Display destination findings
+    displayFindingsInList(
+        result.findings,
+        destinationFindingsList
+    );
+
+    // Show destination section
+    destinationSection.classList.remove("hidden");
+}
+
+// DISPLAY FINDINGS FOR ANY RESULT SECTION
 function displayFindings(findings) {
+    displayFindingsInList(findings, findingsList);
+}
+
+
+// REUSABLE FINDINGS DISPLAY
+function displayFindingsInList(findings, targetList) {
 
     // Clear previous findings
-    findingsList.replaceChildren();
-
+    targetList.replaceChildren();
 
     // Handle URLs with no suspicious findings
     if (findings.length === 0) {
@@ -357,11 +440,10 @@ function displayFindings(findings) {
         message.textContent =
             "No suspicious indicators were detected by our current checks.";
 
-        findingsList.appendChild(message);
+        targetList.appendChild(message);
 
         return;
     }
-
 
     // Display every finding
     findings.forEach(function (finding) {
@@ -370,20 +452,17 @@ function displayFindings(findings) {
 
         item.className = "finding-item";
 
-
         const name = document.createElement("p");
 
         name.className = "finding-name";
 
         name.textContent = finding.rule;
 
-
         const description = document.createElement("p");
 
         description.className = "finding-message";
 
         description.textContent = finding.message;
-
 
         const severity = document.createElement("span");
 
@@ -392,15 +471,11 @@ function displayFindings(findings) {
         severity.textContent =
             "SEVERITY: " + finding.severity.toUpperCase();
 
-
         item.appendChild(name);
-
         item.appendChild(description);
-
         item.appendChild(severity);
 
-
-        findingsList.appendChild(item);
+        targetList.appendChild(item);
     });
 }
 

@@ -4,6 +4,7 @@ from pydantic import BaseModel
 from api.analyzer import analyze_url
 from api.detector import detect_suspicious_features
 from api.scorer import calculate_risk_score
+from api.redirect_handler import extract_redirect_destination
 
 #Create our FastAPI application
 app = FastAPI(
@@ -28,22 +29,41 @@ def health_check():
 @app.post("/analyze")
 def analyze(request: URLRequest):
 
+
     try:
-        # Step 1: Extract URL information
-        analysis = analyze_url(request.url)
+        # Step 1: Extract a redirect destination, if present
+        destination_url = extract_redirect_destination(request.url)
 
-        # Step 2: Detect suspicious features
-        findings = detect_suspicious_features(analysis)
+        # Step 2: Analyse the original URL
+        original_analysis = analyze_url(request.url)
+        original_findings = detect_suspicious_features(original_analysis)
+        original_risk = calculate_risk_score(original_findings)
 
-        # Step 3: Calculate risk score
-        risk = calculate_risk_score(findings)
+        # Step 3: Analyse the destination separately, if found
+        destination_result = None
 
-        # Step 4: Return all results
+        if destination_url:
+            destination_analysis = analyze_url(destination_url)
+            destination_findings = detect_suspicious_features(
+                destination_analysis
+            )
+            destination_risk = calculate_risk_score(destination_findings)
+
+            destination_result = {
+                "analysis": destination_analysis,
+                "findings": destination_findings,
+                "risk": destination_risk
+            }
+
+        # Step 4: Return both results
         return {
-            "analysis": analysis,
-            "findings": findings,
-            "risk": risk
+            "analysis": original_analysis,
+            "findings": original_findings,
+            "risk": original_risk,
+            "destination_url": destination_url,
+            "destination_result": destination_result
         }
+
 
     except ValueError as error:
         raise HTTPException(

@@ -552,3 +552,19 @@ button {
     margin-top: 5px;
     overflow-wrap: anywhere;
 }
+
+/* REDIRECT DESTINATION */
+
+#destination-url {
+    overflow-wrap: anywhere;
+    white-space: normal;
+    line-height: 1.5;
+}
+
+#destination-section {
+    margin-top: 12px;
+}
+
+#destination-section .website-card {
+    margin-top: 15px;
+}
